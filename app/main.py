@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from datetime import datetime
 
 app = FastAPI()
+readings = []
 
 # All get functions
 @app.get("/readings")
@@ -25,22 +26,28 @@ def get_manganese_reading():
 
 
 # All post functions
-@app.post("/readings")
-def create_reading():
-    return {"message": "Post readings for the day"}
+@app.post("/readings", status_code=201)
+def create_reading(reading: dict):
+    readings.append(reading)
+    return reading
 
-@app.post("/readings/chlorine_free")
-def post_chlorine_free_reading():
-    return {"message": "Post hlorine free reading for the day"}
+@app.post("/readings/chlorine_free", status_code=201)
+def post_chlorine_free_reading(reading: dict):
+    readings.append(reading)
+    return reading
 
-@app.post("/readings/chlorine_total")
-def post_chlorine_total_reading():
-    return {"message": "Chlorine total reading for the day"}
 
-@app.post("/readings/iron")
-def post_iron_reading():
-    return {"message": "Post iron reading for the day"}
+@app.post("/readings/chlorine_total", status_code=201)
+def post_chlorine_total_reading(reading: dict):
+    readings.append(reading)
+    return reading
 
-@app.post("/readings/manganese")
-def post_manganese_reading():
-    return {"message": "Post manganese reading for the day"}
+@app.post("/readings/iron", status_code=201)
+def post_iron_reading(reading: dict):
+    readings.append(reading)
+    return reading
+
+@app.post("/readings/manganese", status_code=201)
+def post_manganese_reading(reading: dict):
+    readings.append(reading)
+    return reading
