@@ -5,6 +5,7 @@ from datetime import date
 app = FastAPI()
 readings = []
 
+# Our validation model for the waterplant
 class Reading(BaseModel):
     date: date
     turbidity: float = Field(ge=0, le=5)
@@ -40,33 +41,13 @@ def get_manganese_reading():
     return {"message": "Manganese reading for the day"}
 
 
-# All post functions
+# Post readings
 @app.post("/readings", status_code=201)
 def create_reading(reading: Reading):
     readings.append(reading)
     return reading
 
-@app.post("/readings/turbidity", status_code=201)
-def post_turbidity_reading(reading: Reading):
-    readings.append(reading)
-    return reading
-
-@app.post("/readings/chlorine_free", status_code=201)
-def post_chlorine_free_reading(reading: Reading):
-    readings.append(reading)
-    return reading
-
-@app.post("/readings/chlorine_total", status_code=201)
-def post_chlorine_total_reading(reading: Reading):
-    readings.append(reading)
-    return reading
-
-@app.post("/readings/iron", status_code=201)
-def post_iron_reading(reading: Reading):
-    readings.append(reading)
-    return reading
-
-@app.post("/readings/manganese", status_code=201)
-def post_manganese_reading(reading: Reading):
-    readings.append(reading)
+# Patch/update readings
+@app.patch("/readings", status_code=200)
+def update_reading(reading: Reading):
     return reading
