@@ -1,15 +1,30 @@
 from fastapi import FastAPI
-from datetime import datetime
+from pydantic import BaseModel, Field
+from datetime import date
 
 app = FastAPI()
 readings = []
+
+class Reading(BaseModel):
+    date: date
+    turbidity: float = Field(ge=0, le=5)
+    free: float = Field(ge=0, le=5)
+    total: float = Field(ge=0, le=5)
+    iron: float = Field(ge=0, le=5)
+    manganese: float = Field(ge=0, le=5)
+
 
 # All get functions
 @app.get("/readings")
 def get_reading():
     return {"message": "All readings for the day"}
-@app.post("/readings/chlorine_free")
-def post_chlorine_free_reading():
+
+@app.get("/readings/turbidity")
+def get_turbidity_reading():
+    return {"message": "Turbidity reading for the day"}
+
+@app.get("/readings/chlorine_free")
+def get_chlorine_free_reading():
     return {"message": "Chlorine free reading for the day"}
 
 @app.get("/readings/chlorine_total")
@@ -27,27 +42,31 @@ def get_manganese_reading():
 
 # All post functions
 @app.post("/readings", status_code=201)
-def create_reading(reading: dict):
+def create_reading(reading: Reading):
+    readings.append(reading)
+    return reading
+
+@app.post("/readings/turbidity", status_code=201)
+def post_turbidity_reading(reading: Reading):
     readings.append(reading)
     return reading
 
 @app.post("/readings/chlorine_free", status_code=201)
-def post_chlorine_free_reading(reading: dict):
+def post_chlorine_free_reading(reading: Reading):
     readings.append(reading)
     return reading
 
-
 @app.post("/readings/chlorine_total", status_code=201)
-def post_chlorine_total_reading(reading: dict):
+def post_chlorine_total_reading(reading: Reading):
     readings.append(reading)
     return reading
 
 @app.post("/readings/iron", status_code=201)
-def post_iron_reading(reading: dict):
+def post_iron_reading(reading: Reading):
     readings.append(reading)
     return reading
 
 @app.post("/readings/manganese", status_code=201)
-def post_manganese_reading(reading: dict):
+def post_manganese_reading(reading: Reading):
     readings.append(reading)
     return reading
