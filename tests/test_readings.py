@@ -27,6 +27,15 @@ def test_get_turbidity():
     assert response.status_code == 200
     assert response.json() == {"turbidity": 0.3}
 
+def test_get_turbidity_by_type():
+    # Add the reading to read
+    response = client.patch("/readings/2026-01-01", json={"turbidity": 0.3})
+
+    # Actual test body
+    response = client.get("/readings/turbidity/2026-01-01")
+    assert response.status_code == 200
+    assert response.json() == {"turbidity": 0.3}
+
 def test_lower_edge_turbidity():
     response = client.patch("/readings/2026-01-01", json={"turbidity": 0})
     assert response.status_code == 200
@@ -35,4 +44,26 @@ def test_lower_edge_turbidity():
 def test_invalid_turbidity():
     response = client.patch("/readings/2026-01-01", json={"turbidity": -1})
     assert response.status_code == 422
+
+def test_change_turbidity():
+    # Add the reading to read
+    response = client.patch("/readings/2026-01-01", json={"turbidity": 0.3})
+
+    # Change the reading
+    response = client.patch("/readings/2026-01-01", json={"turbidity": 0.5})
+    assert response.status_code == 200
+    assert response.json() == {"turbidity": 0.5}
+
+# General tests for existing/invalid readings
+def test_reading_not_found():
+    response = client.get("/readings/2026-01-01")
+    assert response.status_code == 404
+
+def test_reading_type_not_found():
+    # Add the reading to read
+    response = client.patch("/readings/2026-01-01", json={"turbidity": 0.3})
+
+    # Actual test body
+    response = client.get("/readings/chlorine_free/2026-01-01")
+    assert response.status_code == 404
 
