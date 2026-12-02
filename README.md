@@ -1,8 +1,18 @@
 # Waterplant API
 
-## PATCH reading status codes
+Plants are created with `POST /plants` using a JSON body containing a `name`.
+The response includes the generated plant ID.
 
-`PATCH /readings/{reading_date}` creates or updates a reading:
+## Plant readings
+
+Reading endpoints include the plant ID:
+
+- `GET /plants/{plant_id}/readings/{reading_date}`
+- `GET /plants/{plant_id}/readings/{reading_type}/{reading_date}`
+- `PATCH /plants/{plant_id}/readings/{reading_date}`
+- `DELETE /plants/{plant_id}/readings/{reading_date}`
+
+`PATCH /plants/{plant_id}/readings/{reading_date}` creates or updates a reading:
 
 - Returns `201 Created` when it creates a reading for a date that has no reading yet.
 - Returns `200 OK` when it updates an existing reading.
