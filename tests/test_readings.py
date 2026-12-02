@@ -67,3 +67,28 @@ def test_reading_type_not_found():
     response = client.get("/readings/chlorine_free/2026-01-01")
     assert response.status_code == 404
 
+# Tests for patch functionality
+def test_patch_no_readings():
+    response = client.patch("/readings/2026-01-01", json={})
+    assert response.status_code == 422
+
+def test_patch_clear_reading():
+    # Add the reading to read
+    response = client.patch("/readings/2026-01-01", json={"turbidity": 0.3})
+
+    # Clear the reading
+    response = client.patch("/readings/2026-01-01", json={"turbidity": None})
+    assert response.status_code == 204
+
+def test_patch_clear_reading_no_existing():
+    response = client.patch("/readings/2026-01-01", json={"turbidity": None})
+    assert response.status_code == 422
+
+def test_delete_reading():
+    # Add the reading to read
+    response = client.patch("/readings/2026-01-01", json={"turbidity": 0.3})
+
+    # Delete the reading
+    response = client.delete("/readings/2026-01-01")
+    assert response.status_code == 204
+
