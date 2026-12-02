@@ -21,45 +21,13 @@ def get_reading(reading_date: date):
         raise HTTPException(status_code=404, detail="Reading not found")
     return readings[reading_date]
 
-@app.get("/readings/turbidity/{reading_date}")
-def get_turbidity_reading(reading_date: date):
+@app.get("/readings/{reading_type}/{reading_date}")
+def get_reading_by_type(reading_type: str, reading_date: date):
     if reading_date not in readings:
         raise HTTPException(status_code=404, detail="Reading not found")
-    if "turbidity" not in readings[reading_date]:
-        raise HTTPException(status_code=404, detail="Turbidity reading not found")
-    return {"turbidity": readings[reading_date]["turbidity"]}
-
-@app.get("/readings/chlorine_free/{reading_date}")
-def get_chlorine_free_reading(reading_date: date):
-    if reading_date not in readings:
-        raise HTTPException(status_code=404, detail="Reading not found")
-    if "chlorine_free" not in readings[reading_date]:
-        raise HTTPException(status_code=404, detail="Chlorine free reading not found")
-    return {"chlorine_free": readings[reading_date]["chlorine_free"]}
-
-@app.get("/readings/chlorine_total/{reading_date}")
-def get_chlorine_total_reading(reading_date: date):
-    if reading_date not in readings:
-        raise HTTPException(status_code=404, detail="Reading not found")
-    if "chlorine_total" not in readings[reading_date]:
-        raise HTTPException(status_code=404, detail="Chlorine total reading not found")
-    return {"chlorine_total": readings[reading_date]["chlorine_total"]}
-
-@app.get("/readings/iron/{reading_date}")
-def get_iron_reading(reading_date: date):
-    if reading_date not in readings:
-        raise HTTPException(status_code=404, detail="Reading not found")
-    if "iron" not in readings[reading_date]:
-        raise HTTPException(status_code=404, detail="Iron reading not found")
-    return {"iron": readings[reading_date]["iron"]}
-
-@app.get("/readings/manganese/{reading_date}")
-def get_manganese_reading(reading_date: date):
-    if reading_date not in readings:
-        raise HTTPException(status_code=404, detail="Reading not found")
-    if "manganese" not in readings[reading_date]:
-        raise HTTPException(status_code=404, detail="Manganese reading not found")
-    return {"manganese": readings[reading_date]["manganese"]}
+    if reading_type not in readings[reading_date]:
+        raise HTTPException(status_code=404, detail=f"{reading_type} reading not found")
+    return {reading_type: readings[reading_date][reading_type]}
 
 # Patch/update readings
 @app.patch("/readings/{reading_date}", status_code=200)
