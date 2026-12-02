@@ -31,7 +31,7 @@ def get_reading_by_type(reading_type: str, reading_date: date):
 
 # Patch/update readings
 @app.patch("/readings/{reading_date}", status_code=200)
-def update_reading(reading_date: date, reading: Reading):
+def update_reading(reading_date: date, reading: Reading, response: Response):
     updates = reading.model_dump(exclude_unset=True)
 
     # Reject if no readings are provided
@@ -39,7 +39,8 @@ def update_reading(reading_date: date, reading: Reading):
         raise HTTPException(status_code=422, detail="Provide at least one reading to add/update")
 
     # Create a reading when there is only an actual value to set
-    if reading_date not in readings:
+    created = reading_date not in readings
+    if created:
         if all(value is None for value in updates.values()):
             raise HTTPException(status_code=422, detail="No reading provided to clear")
         readings[reading_date] = {}
@@ -56,6 +57,9 @@ def update_reading(reading_date: date, reading: Reading):
     if not current_reading:
         del readings[reading_date]
         return Response(status_code=204)
+
+    if created:
+        response.status_code = 201
 
     # Otherwise, just return the updated reading
     return readings[reading_date]
