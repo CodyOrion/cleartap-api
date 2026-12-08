@@ -1,58 +1,85 @@
-from fastapi import FastAPI, HTTPException, Response
-from pydantic import BaseModel, ConfigDict, Field
 from datetime import date
-from uuid import UUID, uuid4
+from fastapi import FastAPI, HTTPException, Depends, Response
+from sqlalchemy.orm import Session
+from uuid import UUID
+
+from app.database import get_db
+from app.models import Plant, ReadingRecord
+from app.schemas import PlantCreate, Reading
 
 app = FastAPI()
-
-plants: dict[UUID, str] = {}
-readings: dict[UUID, dict[date, dict[str, float]]] = {}
-
-class Plant(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    name: str = Field(min_length=1)
-
-class Reading(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    turbidity: float | None = Field(default=None, ge=0)
-    chlorine_free: float | None = Field(default=None, ge=0)
-    chlorine_total: float | None = Field(default=None, ge=0)
-    iron: float | None = Field(default=None, ge=0)
-    manganese: float | None = Field(default=None, ge=0)
 
 ## Plant functions
 # Create a new plant
 @app.post("/plants", status_code=201)
-def add_plant(plant: Plant):
-    plant_id = uuid4()
-    plants[plant_id] = plant.name
-    readings[plant_id] = {}
-    return {"id": plant_id, "name": plant.name}
+def add_plant(plant: PlantCreate, db: Session = Depends(get_db)):
+    new_plant = Plant(name=plant.name)
+
+    db.add(new_plant)
+    db.commit()
+    db.refresh(new_plant)
+
+    return {"id": new_plant.id, "name": new_plant.name}
 
 ## Reading functions
 # All get functions
-@app.get("/plants/{plant_id}/readings/{reading_date}")
-def get_reading(plant_id: UUID, reading_date: date):
-    if plant_id not in plants:
+@app.get("plants/{plant_id}")
+def get_plant(
+    plant_id: UUID, 
+    db: Session = 
+    Depends(get_db)
+):
+    plant = db.query(Plant, plant.id)
+
+    if plant is None:
         raise HTTPException(status_code=404, detail="Plant not found")
-    if reading_date not in readings[plant_id]:
+
+    return plant
+
+@app.get("/plants/{plant_id}/readings/{reading_date}")
+def get_reading(plant_id: UUID, reading_date: date, db: Session = Depends(get_db)):
+    if db.get(Plant, plant_id) is None:
+        raise HTTPException(status_code=404, detail="Plant not found")
+
+    # Retrieve the reading
+    record = db.get(ReadingRecord, (plant_id, reading_date))
+
+    if record is None:
         raise HTTPException(status_code=404, detail="Reading not found")
-    return readings[plant_id][reading_date]
+
+    return record
 
 @app.get("/plants/{plant_id}/readings/{reading_type}/{reading_date}")
-def get_reading_by_type(plant_id: UUID, reading_type: str, reading_date: date):
-    if plant_id not in plants:
+def get_reading_by_type(plant_id: UUID, reading_type: str, reading_date: date, db: Session = Depends(get_db)):
+    if db.get(Plant, plant_id) is None:
         raise HTTPException(status_code=404, detail="Plant not found")
-    if reading_date not in readings[plant_id]:
+
+    # Retrieve the record for that date
+    record = db.get(ReadingRecord, (plant_id, reading_date))
+
+    if record is None:
         raise HTTPException(status_code=404, detail="Reading not found")
-    if reading_type not in readings[plant_id][reading_date]:
-        raise HTTPException(status_code=404, detail=f"{reading_type} reading not found")
-    return {reading_type: readings[plant_id][reading_date][reading_type]}
+
+    if reading_type not in Reading.model_fields:
+        raise HTTPException(status_code=404, detail="Reading type not found")
+
+    value = getattr(record, reading_type)
+
+    if value is None:
+        raise HTTPException(status_code=404, detail="Measurement not recorded")
+
+    return {reading_type: value}
 
 # Patch/update readings
 @app.patch("/plants/{plant_id}/readings/{reading_date}", status_code=200)
-def update_reading(plant_id: UUID, reading_date: date, reading: Reading, response: Response):
-    if plant_id not in plants:
+def update_reading(
+    plant_id: UUID, 
+    reading_date: date, 
+    reading: Reading, 
+    response: Response,
+    db: Session = Depends(get_db)
+):
+    if db.get(Plant, plant_id) is None:
         raise HTTPException(status_code=404, detail="Plant not found")
 
     updates = reading.model_dump(exclude_unset=True)
@@ -61,37 +88,54 @@ def update_reading(plant_id: UUID, reading_date: date, reading: Reading, respons
     if not updates:
         raise HTTPException(status_code=422, detail="Provide at least one reading to add/update")
 
-    # Create a reading when there is only an actual value to set
-    created = reading_date not in readings[plant_id]
+    record = db.get(ReadingRecord, (plant_id, reading_date))
+    created = record is None
+
+    # Check if the record exists. If it doesn't, create a new one.
     if created:
         if all(value is None for value in updates.values()):
             raise HTTPException(status_code=422, detail="No reading provided to clear")
-        readings[plant_id][reading_date] = {}
 
-    # Clear fields if given none, otherwise update the reading with the new value
-    current_reading = readings[plant_id][reading_date]
+        record = ReadingRecord(
+            plant_id=plant_id,
+            reading_date=reading_date,
+        )
+
+        db.add(record)
+
     for parameter, value in updates.items():
-        if value is None:
-            current_reading.pop(parameter, None)
-        else:
-            current_reading[parameter] = value
+        setattr(record, parameter, value)
 
-    # If the reading is now empty, delete it and return a 204 response
-    if not current_reading:
-        del readings[plant_id][reading_date]
+    # If the record has no reading values, delete it.
+    if all(getattr(record, field) is None for field in Reading.model_fields):
+        db.delete(record)
+        db.commit()
         return Response(status_code=204)
+
+    db.commit()
+    db.refresh(record)
 
     if created:
         response.status_code = 201
 
-    # Otherwise, just return the updated reading
-    return readings[plant_id][reading_date]
+    return record
 
 # Delete readings
 @app.delete("/plants/{plant_id}/readings/{reading_date}", status_code=204)
-def delete_reading(plant_id: UUID, reading_date: date):
-    if plant_id not in plants:
+def delete_reading(
+    plant_id: UUID, 
+    reading_date: date, 
+    db: Session = Depends(get_db)
+):
+    if db.get(Plant, plant_id) is None:
         raise HTTPException(status_code=404, detail="Plant not found")
-    if reading_date not in readings[plant_id]:
+
+    # Retrieve the record for that date
+    record = db.get(ReadingRecord, (plant_id, reading_date))
+    if record is None:
         raise HTTPException(status_code=404, detail="Reading not found")
-    del readings[plant_id][reading_date]
+
+    db.delete(record)
+    db.commit()
+    
+    return Response(status_code=204)
