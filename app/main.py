@@ -10,12 +10,10 @@ readings: dict[UUID, dict[date, dict[str, float]]] = {}
 
 class Plant(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
     name: str = Field(min_length=1)
 
 class Reading(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
     turbidity: float | None = Field(default=None, ge=0)
     chlorine_free: float | None = Field(default=None, ge=0)
     chlorine_total: float | None = Field(default=None, ge=0)
