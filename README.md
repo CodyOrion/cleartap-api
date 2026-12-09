@@ -1,22 +1,58 @@
-# Waterplant API
+# ClearTap API
 
-Plants are created with `POST /plants` using a JSON body containing a `name`.
-The response includes the generated plant ID.
+A REST API created to aid in the daily management and recording of municipal water treatment facilities. Allows for management of multiple plants, daily water measurements, recorded timestamps, partial reading updates, input validation, and persistent database storage.
 
-## Plant readings
+## Installation
+Install project dependencies:
 
-Reading endpoints include the plant ID:
+```bash
+uv sync
+```
 
-- `GET /plants/{plant_id}/readings/{reading_date}`
-- `GET /plants/{plant_id}/readings/{reading_type}/{reading_date}`
-- `PATCH /plants/{plant_id}/readings/{reading_date}`
-- `DELETE /plants/{plant_id}/readings/{reading_date}`
+Copy `.env.example` to `.env` and configure your
+database credentials.
 
-`PATCH /plants/{plant_id}/readings/{reading_date}` creates or updates a reading:
+Start PostgreSQL:
 
-- Returns `201 Created` when it creates a reading for a date that has no reading yet.
-- Returns `200 OK` when it updates an existing reading.
-- Returns `204 No Content` when clearing a measurement removes the last value and therefore the reading.
-- Returns `422 Unprocessable Content` for an empty update, an invalid measurement, or an attempt to clear a reading for a date that does not exist.
+```bash
+docker compose up -d
+```
 
-Omitted measurements are left unchanged. Sending `null` clears that measurement.
+Initialize the database tables:
+
+```bash
+uv run python -c "from app.models import Base; from app.database import engine; Base.metadata.create_all(engine)"
+```
+
+Start the API:
+
+```bash
+uv run fastapi dev app/main.py
+```
+
+Interactive API documentation is available at:
+http://localhost:8000/docs
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /plants | Create a plant |
+| GET | /plants/{plant_id} | Retrieve a plant |
+| GET | /plants/{plant_id}/readings/{reading_date} | Retrieve daily readings |
+| PATCH | /plants/{plant_id}/readings/{reading_date} | Create or update readings |
+| DELETE | /plants/{plant_id}/readings/{reading_date} | Delete daily readings |
+
+## Testing
+
+Create a dedicated test database (first-time setup):
+
+```bash
+docker compose exec db psql -U waterplant -d waterplant -c "CREATE DATABASE waterplant_test;"
+```
+
+Run integration tests:
+
+```bash
+uv run pytest -v
+```
