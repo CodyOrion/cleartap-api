@@ -23,13 +23,12 @@ def add_plant(plant: PlantCreate, db: Session = Depends(get_db)):
 
 ## Reading functions
 # All get functions
-@app.get("plants/{plant_id}")
+@app.get("/plants/{plant_id}")
 def get_plant(
     plant_id: UUID, 
-    db: Session = 
-    Depends(get_db)
+    db: Session = Depends(get_db)
 ):
-    plant = db.query(Plant, plant.id)
+    plant = db.get(Plant, plant_id)
 
     if plant is None:
         raise HTTPException(status_code=404, detail="Plant not found")
