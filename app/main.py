@@ -7,7 +7,11 @@ from app.database import get_db
 from app.models import Plant, ReadingRecord
 from app.schemas import PlantCreate, Reading
 
-app = FastAPI()
+app = FastAPI(
+    title="ClearTap API",
+    description="Open-source water treatment management for small and rural communities.",
+    version="0.1.0"
+)
 
 ## Plant functions
 # Create a new plant

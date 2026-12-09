@@ -1,3 +1,5 @@
+name: waterplant-api
+
 services:
   db:
     image: postgres:17
