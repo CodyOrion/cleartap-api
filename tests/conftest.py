@@ -5,17 +5,23 @@ from sqlalchemy.orm import Session
 
 from app.main import app
 from app.database import engine, get_db
-from app.models import Base
+
+from alembic import command
+from alembic.config import Config
 
 
-# Fixture that points to test database for entire session. Creates the database and drops it after.
+
+# Apply migrations to the test database before running tests
 @pytest.fixture(scope="session")
 def test_engine():
     test_engine = create_engine(
         engine.url.set(database="waterplant_test")
     )
 
-    Base.metadata.create_all(test_engine)
+    # Update the database creation logic to use Alembic instead of directly creating the table
+    config = Config("alembic.ini")
+    config.attributes["engine"] = test_engine
+    command.upgrade(config, "head")
 
     yield test_engine
 

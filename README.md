@@ -18,10 +18,10 @@ Start PostgreSQL:
 docker compose up -d
 ```
 
-Initialize the database tables:
+Apply database migrations:
 
 ```bash
-uv run python -c "from app.models import Base; from app.database import engine; Base.metadata.create_all(engine)"
+uv run alembic upgrade head
 ```
 
 Start the API:
