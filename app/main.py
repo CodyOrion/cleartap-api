@@ -5,10 +5,8 @@ from uuid import UUID
 
 from app.database import get_db
 from app.models import Plant, ReadingRecord
-from app.routers import organizations, plants
+from app.routers import organizations, plants, readings
 from app.schemas import (
-    PlantCreate,
-    PlantResponse,
     Reading
 )
 
@@ -19,21 +17,10 @@ app = FastAPI(
 )
 app.include_router(organizations.router)
 app.include_router(plants.router)
+app.include_router(plants.router)
 
 ## Reading functions
 # All get functions
-@app.get("/plants/{plant_id}", response_model=PlantResponse)
-def get_plant(
-    plant_id: UUID, 
-    db: Session = Depends(get_db)
-):
-    plant = db.get(Plant, plant_id)
-
-    if plant is None:
-        raise HTTPException(status_code=404, detail="Plant not found")
-
-    return plant
-
 @app.get("/plants/{plant_id}/readings/{reading_date}")
 def get_reading(plant_id: UUID, reading_date: date, db: Session = Depends(get_db)):
     if db.get(Plant, plant_id) is None:
