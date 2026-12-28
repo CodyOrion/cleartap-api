@@ -16,3 +16,4 @@ def test_organization_not_found(client):
     response = client.get("/organizations/00000000-0000-0000-0000-000000000000")
 
     assert response.status_code == 404
+    assert response.json()["detail"] == "Organization not found"

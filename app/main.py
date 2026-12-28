@@ -5,9 +5,8 @@ from uuid import UUID
 
 from app.database import get_db
 from app.models import Organization, Plant, ReadingRecord
+from app.routers import organizations
 from app.schemas import (
-    OrganizationCreate,
-    OrganizationResponse,
     PlantCreate,
     PlantResponse,
     Reading
@@ -18,34 +17,7 @@ app = FastAPI(
     description="Open-source water treatment management for small and rural communities.",
     version="0.1.0"
 )
-
-## Organization functions
-# Create a new organization
-@app.post("/organizations", status_code=201, response_model=OrganizationResponse)
-def add_organization(
-    organization: OrganizationCreate, 
-    db: Session = Depends(get_db)
-):
-    new_organization = Organization(name=organization.name)
-
-    db.add(new_organization)
-    db.commit()
-    db.refresh(new_organization)
-    
-    return new_organization
-
-# Get an organization
-@app.get("/organizations/{organization_id}", response_model=OrganizationResponse)
-def get_organization(
-    organization_id: UUID,
-    db: Session = Depends(get_db)
-):
-    organization = db.get(Organization, organization_id)
-
-    if organization is None:
-        raise HTTPException(status_code=404, detail="Organization not found")
-
-    return organization
+app.include_router(organizations.router)
     
 ## Plant functions
 # Create a new plant
