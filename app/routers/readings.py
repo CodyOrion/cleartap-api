@@ -10,7 +10,7 @@ from app.schemas import Reading
 
 router = APIRouter(
     prefix="/plants/{plant_id}/readings",
-    tags=["Plants"]
+    tags=["Readings"]
 )
 
 @router.get("/{reading_date}")
