@@ -48,3 +48,19 @@ def client(test_engine):
         finally:
             app.dependency_overrides.pop(get_db, None)
             transaction.rollback()
+
+# Fixture for creating an organization
+@pytest.fixture
+def organization_id(client):
+    response = client.post("/organizations", json={"name": "Test Organization"})
+    
+    assert response.status_code == 201
+    return response.json()["id"]
+
+# fixture for creating a plant
+@pytest.fixture
+def plant_id(client, organization_id):
+    response = client.post("/plants", json={"name": "Test Plant", "organization_id": organization_id})
+    
+    assert response.status_code == 201
+    return response.json()["id"]

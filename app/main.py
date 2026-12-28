@@ -4,8 +4,14 @@ from sqlalchemy.orm import Session
 from uuid import UUID
 
 from app.database import get_db
-from app.models import Plant, ReadingRecord
-from app.schemas import PlantCreate, Reading
+from app.models import Organization, Plant, ReadingRecord
+from app.schemas import (
+    OrganizationCreate,
+    OrganizationResponse,
+    PlantCreate,
+    PlantResponse,
+    Reading
+)
 
 app = FastAPI(
     title="ClearTap API",
@@ -13,21 +19,56 @@ app = FastAPI(
     version="0.1.0"
 )
 
+## Organization functions
+# Create a new organization
+@app.post("/organizations", status_code=201, response_model=OrganizationResponse)
+def add_organization(
+    organization: OrganizationCreate, 
+    db: Session = Depends(get_db)
+):
+    new_organization = Organization(name=organization.name)
+
+    db.add(new_organization)
+    db.commit()
+    db.refresh(new_organization)
+    
+    return new_organization
+
+# Get an organization
+@app.get("/organizations/{organization_id}", response_model=OrganizationResponse)
+def get_organization(
+    organization_id: UUID,
+    db: Session = Depends(get_db)
+):
+    organization = db.get(Organization, organization_id)
+
+    if organization is None:
+        raise HTTPException(status_code=404, detail="Organization not found")
+
+    return organization
+    
 ## Plant functions
 # Create a new plant
-@app.post("/plants", status_code=201)
-def add_plant(plant: PlantCreate, db: Session = Depends(get_db)):
-    new_plant = Plant(name=plant.name)
+@app.post("/plants", status_code=201, response_model=PlantResponse)
+def add_plant(
+    plant: PlantCreate, 
+    db: Session = Depends(get_db)
+):
+    organization = db.get(Organization, plant.organization_id)
+    if organization is None:
+        raise HTTPException(status_code=404, detail="Organization not found")
+
+    new_plant = Plant(name=plant.name, organization_id=plant.organization_id)
 
     db.add(new_plant)
     db.commit()
     db.refresh(new_plant)
 
-    return {"id": new_plant.id, "name": new_plant.name}
+    return new_plant
 
 ## Reading functions
 # All get functions
-@app.get("/plants/{plant_id}")
+@app.get("/plants/{plant_id}", response_model=PlantResponse)
 def get_plant(
     plant_id: UUID, 
     db: Session = Depends(get_db)

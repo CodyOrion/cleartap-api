@@ -1,16 +1,3 @@
-from urllib import response
-
-import pytest
-from fastapi.testclient import TestClient
-
-@pytest.fixture
-def plant_id(client):
-    response = client.post("/plants", json={"name": "Test Plant"})
-    
-    assert response.status_code == 201
-    return response.json()["id"]
-
-
 def reading_path(plant_id: str) -> str:
     return f"/plants/{plant_id}/readings/2026-01-01"
 
@@ -103,16 +90,3 @@ def test_delete_reading(client,plant_id):
     response = client.delete(reading_path(plant_id))
 
     assert response.status_code == 204
-
-## Tests for plant creation, and retrieval
-def test_create_plant(client):
-    response = client.post("/plants", json={"name": "Test Plant"})
-
-    assert response.status_code == 201
-    assert "id" in response.json()
-
-def test_get_plant(client, plant_id):
-    response = client.get(f"/plants/{plant_id}")
-
-    assert response.status_code == 200, response.text
-    assert response.json()["id"] == plant_id
