@@ -4,8 +4,8 @@ from sqlalchemy.orm import Session
 from uuid import UUID
 
 from app.database import get_db
-from app.models import Organization, Plant, ReadingRecord
-from app.routers import organizations
+from app.models import Plant, ReadingRecord
+from app.routers import organizations, plants
 from app.schemas import (
     PlantCreate,
     PlantResponse,
@@ -18,25 +18,7 @@ app = FastAPI(
     version="0.1.0"
 )
 app.include_router(organizations.router)
-    
-## Plant functions
-# Create a new plant
-@app.post("/plants", status_code=201, response_model=PlantResponse)
-def add_plant(
-    plant: PlantCreate, 
-    db: Session = Depends(get_db)
-):
-    organization = db.get(Organization, plant.organization_id)
-    if organization is None:
-        raise HTTPException(status_code=404, detail="Organization not found")
-
-    new_plant = Plant(name=plant.name, organization_id=plant.organization_id)
-
-    db.add(new_plant)
-    db.commit()
-    db.refresh(new_plant)
-
-    return new_plant
+app.include_router(plants.router)
 
 ## Reading functions
 # All get functions
