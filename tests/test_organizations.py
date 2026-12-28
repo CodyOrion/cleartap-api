@@ -1,4 +1,4 @@
-## Tests for plant creation, and retrieval
+## Tests for organization creation, and retrieval
 def test_create_organization(client):
     response = client.post("/organizations", json={"name": "Test Organization"})
 
