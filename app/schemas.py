@@ -2,6 +2,8 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 from uuid import UUID
 
+## User Schemas
+
 ## Creation Schemas
 class OrganizationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
