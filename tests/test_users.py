@@ -43,3 +43,6 @@ def test_duplicate_user_email(db_session, user_data):
 
     with pytest.raises(IntegrityError):
         create_user(db_session, user_data)
+    existing_user = get_user_by_email(db_session, user_data.email)
+
+    assert existing_user is not None
