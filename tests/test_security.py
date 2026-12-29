@@ -12,13 +12,13 @@ def test_verify_correct_password():
     password = "ExamplePassword123"
     hashed = hash_password(password)
 
-    assert verify_password(password, hashed) == True
+    assert verify_password(password, hashed)
 
 def test_verify_incorrect_password():
     password = "ExamplePassword123"
     hashed = hash_password("ExamplePassword321")
 
-    assert verify_password(password, hashed) == False
+    assert not verify_password(password, hashed)
 
 def test_password_salting():
     password = "ExamplePassword123"
@@ -26,5 +26,5 @@ def test_password_salting():
     second_hashed = hash_password(password)
 
     assert first_hashed != second_hashed
-    assert verify_password(password, first_hashed) == True
-    assert verify_password(password, second_hashed) == True
+    assert verify_password(password, first_hashed)
+    assert verify_password(password, second_hashed)

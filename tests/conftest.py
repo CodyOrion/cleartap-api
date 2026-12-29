@@ -27,6 +27,21 @@ def test_engine():
 
     test_engine.dispose()
 
+@pytest.fixture
+def db_session(test_engine):
+    with test_engine.connect() as connection:
+        transaction = connection.begin()
+
+        try:
+            with Session(
+                bind=connection,
+                join_transaction_mode="create_savepoint"
+            ) as db:
+                yield db
+        finally:
+            transaction.rollback()
+        
+
 # Runs once per test function. Creates a transaction and rolls it back after the test. 
 @pytest.fixture
 def client(test_engine):
