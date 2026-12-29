@@ -1,4 +1,5 @@
 import pytest
+from sqlalchemy.exc import IntegrityError
 from app.schemas import UserCreate
 from app.users import create_user, get_user_by_email
 from app.security import verify_password
@@ -36,3 +37,9 @@ def test_user_by_email(db_session, user_data):
 
 def test_user_by_email_not_found(db_session):
     assert get_user_by_email(db_session, "john@example.com") is None
+
+def test_duplicate_user_email(db_session, user_data):
+    create_user(db_session, user_data)
+
+    with pytest.raises(IntegrityError):
+        create_user(db_session, user_data)
