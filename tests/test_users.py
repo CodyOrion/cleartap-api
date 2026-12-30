@@ -1,7 +1,6 @@
 import pytest
-from sqlalchemy.exc import IntegrityError
 from app.schemas import UserCreate
-from app.users import create_user, get_user_by_email
+from app.users import EmailAlreadyExistsError, create_user, get_user_by_email
 from app.security import verify_password
 
 @pytest.fixture
@@ -41,7 +40,7 @@ def test_user_by_email_not_found(db_session):
 def test_duplicate_user_email(db_session, user_data):
     create_user(db_session, user_data)
 
-    with pytest.raises(IntegrityError):
+    with pytest.raises(EmailAlreadyExistsError):
         create_user(db_session, user_data)
     existing_user = get_user_by_email(db_session, user_data.email)
 
